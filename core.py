@@ -58,6 +58,8 @@ def brief_error(error):
     text = re.sub(r'https?://[^\s\]\)]+', '[网址]', text)[-1600:]
     if "HTTP Error 412" in text:
         return "网站暂时限制了本次访问。可在“打开网页捕获”中正常登录、播放后重新识别，或稍后再试。\n" + text
+    if "HTTP Error 403" in text:
+        return "网站拒绝了本次媒体请求。请重试以刷新下载地址；如仍失败，可在网页捕获中重新登录。\n" + text
     if "Requested format is not available" in text:
         return "没有找到所选模式需要的媒体轨道，请换一个识别结果或登录后重试。\n" + text
     if "Response data has no m3u header" in text:
@@ -70,6 +72,16 @@ class Logger:
         self.diagnostic = diagnostic
 
     def debug(self, text):
+        if text.startswith("[shiying:bilibili]"):
+            for marker, description in (
+                ("Downloading webpage", "正在读取视频页面…"),
+                ("Extracting videos in anthology", "正在确认视频与分 P 信息…"),
+                ("Downloading video format", "正在获取可用音画轨道…"),
+                ("Extracting chapters", "正在整理视频信息…"),
+            ):
+                if marker in text:
+                    emit("status", text=description)
+                    break
         if self.diagnostic or "B站媒体检查 ·" in text:
             emit("log", text=brief_error(text))
 
@@ -161,6 +173,7 @@ def inspect(req):
     if host in {"bilibili.com", "www.bilibili.com", "m.bilibili.com", "b23.tv"}:
         opts["noplaylist"] = False
     with make_ydl(req, opts) as ydl:
+        emit("status", text="正在连接网站，识别可用媒体…")
         info = extract_media(ydl, req, download=False)
     if not info:
         raise ValueError("没有识别到视频，可以试试“打开网页捕获”。")

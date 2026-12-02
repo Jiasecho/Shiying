@@ -16,7 +16,8 @@ class MediaCardTests(TestCase):
                 patch.object(core, "extract_media", return_value=info), \
                 contextlib.redirect_stdout(stream):
             core.inspect({"url": url})
-        return json.loads(stream.getvalue())["entries"]
+        events = [json.loads(line) for line in stream.getvalue().splitlines()]
+        return next(event["entries"] for event in events if event["kind"] == "result")
 
     def test_result_keeps_media_identity_duration_and_web_thumbnail(self):
         thumbnail = "https://images.example.invalid/video.jpg?expires=synthetic"

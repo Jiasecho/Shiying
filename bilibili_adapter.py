@@ -5,6 +5,9 @@ from yt_dlp.extractor.bilibili import BiliBiliIE
 from yt_dlp.utils import ExtractorError
 
 
+BILIBILI_CHUNK_SIZE = 8 * 1024 * 1024
+
+
 class BilibiliPreviewError(ExtractorError):
     """The account response contains only a preview."""
 
@@ -92,7 +95,18 @@ class ShiyingBiliIE(BiliBiliIE):
                 raise BilibiliPreviewError(
                     f"B 站仅返回了 {actual:g} 秒的媒体，页面标明完整版为 {expected:g} 秒。"
                     "该响应可能是试看内容，请确认账号的观看权限，并在捕获窗口重新登录后重试。", expected=True)
-        return super().extract_formats(play_info)
+        formats = super().extract_formats(play_info)
+        if isinstance(play_info.get("dash"), dict):
+            # Some Bilibili CDNs reject whole-file and open-ended requests
+            # with 403, but serve the exact same track with bounded ranges.
+            # Let yt-dlp handle ranges, resumptions and byte validation.
+            for fmt in formats:
+                if fmt.get("vcodec") == "none" or fmt.get("acodec") == "none":
+                    fmt["downloader_options"] = {
+                        **fmt.get("downloader_options", {}),
+                        "http_chunk_size": BILIBILI_CHUNK_SIZE,
+                    }
+        return formats
 
     def _download_playinfo(self, bvid, cid, headers=None, query=None, fatal=True):
         matching = [playback["data"] for playback in self.browser_playback

@@ -25,7 +25,7 @@ from capture import BrowserCapture
 from core import ROOT, NO_WINDOW, extract_url, brief_error
 from task_engine import TaskManager
 
-APP_VERSION = "2026.12.02.2"
+APP_VERSION = "2026.12.02.3"
 BG = "#F5F7FA"
 PANEL = "#FFFFFF"
 SIDE = "#DFE8F0"
@@ -647,6 +647,8 @@ class Workbench(ctk.CTk):
                     task = self.manager.get(task_id)
                     if task and task["action"] != "inspect":
                         self.update_task(task)
+                    elif task and task["state"] == "running":
+                        self.set_status(event.get("text", "正在识别视频信息…"))
                 elif kind == "status":
                     self.set_status(event.get("text", ""))
                 elif kind in {"log", "error", "done"}:

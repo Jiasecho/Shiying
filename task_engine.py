@@ -269,6 +269,8 @@ class TaskManager:
     def _execute(self, task):
         state, text = "error", "任务意外退出，请重试。"
         try:
+            if task.action in {"inspect", "download"}:
+                self._emit_worker(task, task.request, {"kind": "status", "text": "正在读取网站登录状态…"})
             request = self.authenticate(deepcopy(task.request))
             if not isinstance(request, dict):
                 raise RuntimeError("无法准备当前任务的登录状态。")
@@ -276,6 +278,8 @@ class TaskManager:
                 state, text = "cancelled", "已取消"
                 return
             emit = lambda event: self._emit_worker(task, request, event)
+            if task.action in {"inspect", "download"}:
+                emit({"kind": "status", "text": "正在识别视频信息…" if task.action == "inspect" else "正在获取下载信息…"})
             if self._runner is not None:
                 code = self._runner(task.id, request, task.cancel_event, emit)
             else:

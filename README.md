@@ -53,7 +53,7 @@ py -3.12 -m venv .venv
 
 # 源码与界面验证；全部测试使用合成会话和本机测试媒体
 $env:NO_PROXY = '127.0.0.1,localhost'
-.\.venv\Scripts\python.exe -m unittest test_bilibili_access test_browser_login test_app_login test_task_engine test_media_cards test_output_lock test_media test_workbench
+.\.venv\Scripts\python.exe -m unittest test_bilibili_access test_bilibili_transfer test_browser_login test_app_login test_task_engine test_media_cards test_output_lock test_media test_workbench
 
 # 构建并检查便携程序
 .\build.ps1
